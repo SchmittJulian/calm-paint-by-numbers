@@ -1,4 +1,49 @@
-<svg id="leinwand" viewBox="0 0 400 400" width="400" height="400" style="border: 1px solid #ccc;">
-<rect id="flaeche_01" x="50" y="50" width="300" height="300"
-      fill="#FFFFFF" stroke="#000000" stroke-width="3"
-      data-color="#2E8B57" />
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <title>Hex Aquarell Malspiel</title>
+</head>
+<body>
+    <h1>Mein erstes Ausmalbild</h1>
+
+    <!-- 1. Zuerst die komplette SVG-Leinwand (mit </svg> sauber geschlossen) -->
+    <svg id="leinwand" viewBox="0 0 400 400" width="400" height="400" style="border: 1px solid #ccc;">
+        <rect id="flaeche_01" x="50" y="50" width="300" height="300"
+              fill="#FFFFFF" stroke="#000000" stroke-width="3"
+              data-color="#2E8B57" />
+    </svg>
+
+    <!-- 2. Danach die Farbpalette (außerhalb vom SVG) -->
+    <div style="margin-top: 16px;">
+        <button onclick="waehleFarbe('#2E8B57')" style="background:#2E8B57; color:white; padding:10px 16px; border:none; cursor:pointer;">
+            #2E8B57 (Seegrün)
+        </button>
+        <button onclick="waehleFarbe('#1E90FF')" style="background:#1E90FF; color:white; padding:10px 16px; border:none; cursor:pointer;">
+            #1E90FF (Blau)
+        </button>
+    </div>
+
+    <!-- 3. Ganz zum Schluss das Script (jetzt existieren alle Elemente schon) -->
+    <script>
+        let aktiveFarbe = "";
+
+        function waehleFarbe(hexCode) {
+            aktiveFarbe = hexCode;
+            console.log("Aktive Farbe:", aktiveFarbe);
+        }
+
+        const flaeche = document.getElementById("flaeche_01");
+
+        flaeche.addEventListener("click", function() {
+            const zielFarbe = flaeche.getAttribute("data-color");
+
+            if (aktiveFarbe === zielFarbe) {
+                flaeche.setAttribute("fill", aktiveFarbe);
+            } else {
+                console.log("Noch nicht die richtige Farbe.");
+            }
+        });
+    </script>
+</body>
+</html>
