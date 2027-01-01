@@ -9,9 +9,30 @@
 
     <!-- 1. Zuerst die komplette SVG-Leinwand (mit </svg> sauber geschlossen) -->
     <svg id="leinwand" viewBox="0 0 400 400" width="400" height="400" style="border: 1px solid #ccc;">
+        <defs>
+            <!-- Die Schablone: hält die Flüssigkeit strikt innerhalb des Quadrats -->
+            <clipPath id="maske_01">
+                <rect x="50" y="50" width="300" height="300" />
+            </clipPath>
+
+            <!-- Weicher Filter für zähe, dicke Flüssigkeit -->
+            <filter id="dickfluessig" x="-40%" y="-40%" width="180%" height="180%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="2" seed="7" result="rauschen" />
+                <feDisplacementMap in="SourceGraphic" in2="rauschen" scale="55" />
+            </filter>
+        </defs>
+
+        <!-- Hintergrund-Fläche (klickbar) -->
         <rect id="flaeche_01" x="50" y="50" width="300" height="300"
-              fill="#FFFFFF" stroke="#000000" stroke-width="3"
-              data-color="#2E8B57" />
+              fill="#FFFFFF" data-color="#2E8B57" />
+
+        <!-- Hier legt JavaScript die animierten Farbkleckse hinein -->
+        <g id="farb_ebene" clip-path="url(#maske_01)"></g>
+
+        <!-- Der schwarze Rahmen liegt ganz oben, damit er immer gestochen scharf bleibt -->
+        <rect x="50" y="50" width="300" height="300"
+              fill="none" stroke="#000000" stroke-width="3"
+              style="pointer-events: none;" />
     </svg>
 
     <!-- 2. Danach die Farbpalette (außerhalb vom SVG) -->
@@ -27,22 +48,71 @@
     <!-- 3. Ganz zum Schluss das Script (jetzt existieren alle Elemente schon) -->
     <script>
         let aktiveFarbe = "";
+        let istFertig = false;
+        let aufraeumTimer = null;
+
+        const svg = document.getElementById("leinwand");
+        const flaeche = document.getElementById("flaeche_01");
+        const farbEbene = document.getElementById("farb_ebene");
 
         function waehleFarbe(hexCode) {
             aktiveFarbe = hexCode;
-            console.log("Aktive Farbe:", aktiveFarbe);
         }
 
-        const flaeche = document.getElementById("flaeche_01");
+        function bekommeSvgPunkt(event) {
+            const punkt = svg.createSVGPoint();
+            punkt.x = event.clientX;
+            punkt.y = event.clientY;
+            return punkt.matrixTransform(svg.getScreenCTM().inverse());
+        }
 
-        flaeche.addEventListener("click", function() {
+        flaeche.addEventListener("click", function(event) {
             const zielFarbe = flaeche.getAttribute("data-color");
 
-            if (aktiveFarbe === zielFarbe) {
-                flaeche.setAttribute("fill", aktiveFarbe);
-            } else {
-                console.log("Noch nicht die richtige Farbe.");
+            // Falsche Farbe oder Fläche schon komplett fertig -> abbrechen
+            if (aktiveFarbe !== zielFarbe || istFertig) {
+                return;
             }
+
+            const klick = bekommeSvgPunkt(event);
+
+            // Maximale Ausdehnung berechnen (von der Ecke bis zur diagonal gegenüberliegenden Ecke)
+            const box = flaeche.getBBox();
+            const endRadius = Math.sqrt(box.width * box.width + box.height * box.height) + 60;
+
+            const tropfenDaten = [
+                { dx: 0,   dy: 0,   dauer: 5.2, verzoegerung: 0 },
+                { dx: 18,  dy: -12, dauer: 5.8, verzoegerung: 150 },
+                { dx: -15, dy: 16,  dauer: 6.2, verzoegerung: 280 }
+            ];
+
+            tropfenDaten.forEach((daten) => {
+                const kreis = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                kreis.setAttribute("cx", klick.x + daten.dx);
+                kreis.setAttribute("cy", klick.y + daten.dy);
+                kreis.setAttribute("r", "0");
+                kreis.setAttribute("fill", aktiveFarbe);
+                kreis.setAttribute("filter", "url(#dickfluessig)");
+                kreis.style.transition = `r ${daten.dauer}s cubic-bezier(0.22, 1, 0.36, 1)`;
+
+                farbEbene.appendChild(kreis);
+
+                setTimeout(() => {
+                    requestAnimationFrame(() => {
+                        kreis.setAttribute("r", endRadius);
+                    });
+                }, daten.verzoegerung);
+            });
+
+            // Falls schon ein Timer läuft, zurücksetzen, damit kein neuer Tropfen abgeschnitten wird
+            clearTimeout(aufraeumTimer);
+
+            // Erst wenn wirklich alle laufenden Tropfen komplett durchgelaufen sind:
+            aufraeumTimer = setTimeout(() => {
+                istFertig = true;
+                flaeche.setAttribute("fill", aktiveFarbe);
+                farbEbene.innerHTML = "";
+            }, 6800);
         });
     </script>
 </body>
